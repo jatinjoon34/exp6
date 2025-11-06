@@ -1,0 +1,211 @@
+import java.sql.*;
+import java.util.*;
+
+// ====== DATABASE CONNECTION ======
+class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/testdb"; // Change DB name
+    private static final String USER = "root"; // Change username
+    private static final String PASS = "root"; // Change password
+
+    static {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (Exception e) {
+            System.out.println("MySQL Driver not found!");
+        }
+    }
+
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+}
+
+// ====== PRODUCT MODEL ======
+class Product {
+    int id;
+    String name;
+    double price;
+
+    Product(int id, String name, double price) {
+        this.id = id;
+        this.name = name;
+        this.price = price;
+    }
+}
+
+// ====== PRODUCT DAO (CRUD USING JDBC) ======
+class ProductDAO {
+    public void addProduct(Product p) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("INSERT INTO product VALUES(?,?,?)")) {
+            ps.setInt(1, p.id);
+            ps.setString(2, p.name);
+            ps.setDouble(3, p.price);
+            ps.executeUpdate();
+            System.out.println("Product added successfully.");
+        } catch (Exception e) {
+            System.out.println("Error adding product: " + e.getMessage());
+        }
+    }
+
+    public void updateProduct(Product p) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE product SET name=?, price=? WHERE id=?")) {
+            ps.setString(1, p.name);
+            ps.setDouble(2, p.price);
+            ps.setInt(3, p.id);
+            int rows = ps.executeUpdate();
+            if (rows > 0)
+                System.out.println("Product updated successfully.");
+            else
+                System.out.println("Product not found.");
+        } catch (Exception e) {
+            System.out.println("Error updating product: " + e.getMessage());
+        }
+    }
+
+    public void deleteProduct(int id) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("DELETE FROM product WHERE id=?")) {
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0)
+                System.out.println("Product deleted successfully.");
+            else
+                System.out.println("Product not found.");
+        } catch (Exception e) {
+            System.out.println("Error deleting product: " + e.getMessage());
+        }
+    }
+
+    public void getProduct(int id) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM product WHERE id=?")) {
+            ps.setInt(1, id);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                System.out.println("Product Found -> ID: " + rs.getInt(1) + ", Name: " + rs.getString(2) + ", Price: " + rs.getDouble(3));
+            } else {
+                System.out.println("Product not found.");
+            }
+        } catch (Exception e) {
+            System.out.println("Error fetching product: " + e.getMessage());
+        }
+    }
+
+    public void getAllProducts() {
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement()) {
+            ResultSet rs = st.executeQuery("SELECT * FROM product");
+            System.out.println("=== Product List ===");
+            while (rs.next()) {
+                System.out.println("ID: " + rs.getInt(1) + ", Name: " + rs.getString(2) + ", Price: " + rs.getDouble(3));
+            }
+        } catch (Exception e) {
+            System.out.println("Error fetching products: " + e.getMessage());
+        }
+    }
+}
+
+// ====== STUDENT MODEL ======
+class Student {
+    int id;
+    String name;
+    String course;
+    double fee;
+
+    Student(int id, String name, String course, double fee) {
+        this.id = id;
+        this.name = name;
+        this.course = course;
+        this.fee = fee;
+    }
+}
+
+// ====== STUDENT DAO ======
+class StudentDAO {
+    public void addStudent(Student s) {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("INSERT INTO student VALUES(?,?,?,?)")) {
+            ps.setInt(1, s.id);
+            ps.setString(2, s.name);
+            ps.setString(3, s.course);
+            ps.setDouble(4, s.fee);
+            ps.executeUpdate();
+            System.out.println("Student added successfully.");
+        } catch (Exception e) {
+            System.out.println("Error adding student: " + e.getMessage());
+        }
+    }
+
+    public void showStudents() {
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement()) {
+            ResultSet rs = st.executeQuery("SELECT * FROM student");
+            System.out.println("=== Student Records ===");
+            while (rs.next()) {
+                System.out.println("ID: " + rs.getInt(1) + ", Name: " + rs.getString(2) + ", Course: " + rs.getString(3) + ", Fee: " + rs.getDouble(4));
+            }
+        } catch (Exception e) {
+            System.out.println("Error fetching students: " + e.getMessage());
+        }
+    }
+}
+
+// ====== CONTROLLER ======
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        ProductDAO pdao = new ProductDAO();
+        StudentDAO sdao = new StudentDAO();
+
+        while (true) {
+            System.out.println("\n=== JDBC Application Menu ===");
+            System.out.println("1. Add Product");
+            System.out.println("2. Update Product");
+            System.out.println("3. Delete Product");
+            System.out.println("4. View Product");
+            System.out.println("5. View All Products");
+            System.out.println("6. Add Student");
+            System.out.println("7. View All Students");
+            System.out.println("0. Exit");
+            System.out.print("Enter choice: ");
+
+            int choice = sc.nextInt();
+            switch (choice) {
+                case 1:
+                    System.out.print("Enter ID, Name, Price: ");
+                    pdao.addProduct(new Product(sc.nextInt(), sc.next(), sc.nextDouble()));
+                    break;
+                case 2:
+                    System.out.print("Enter ID, New Name, New Price: ");
+                    pdao.updateProduct(new Product(sc.nextInt(), sc.next(), sc.nextDouble()));
+                    break;
+                case 3:
+                    System.out.print("Enter ID to delete: ");
+                    pdao.deleteProduct(sc.nextInt());
+                    break;
+                case 4:
+                    System.out.print("Enter ID to view: ");
+                    pdao.getProduct(sc.nextInt());
+                    break;
+                case 5:
+                    pdao.getAllProducts();
+                    break;
+                case 6:
+                    System.out.print("Enter Student ID, Name, Course, Fee: ");
+                    sdao.addStudent(new Student(sc.nextInt(), sc.next(), sc.next(), sc.nextDouble()));
+                    break;
+                case 7:
+                    sdao.showStudents();
+                    break;
+                case 0:
+                    System.out.println("Exiting...");
+                    sc.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+}
